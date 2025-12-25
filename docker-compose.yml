@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # 1. Database Service 🗄️
+  mongo:
+    image: mongo:latest
+    container_name: fraud_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # 2. Backend Service ⚙️
+  backend:
+    build: ./backend
+    container_name: fraud_backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env  # Loads your API Keys securely
+    environment:
+      # OVERRIDE: Inside Docker, 'localhost' doesn't work. 
+      # We must use the service name "mongo" to talk to the database.
+      - MONGO_URI=mongodb://mongo:27017/fraudDB
+    depends_on:
+      - mongo
+
+  # 3. Frontend Service 💻
+  frontend:
+    build: ./frontend
+    container_name: fraud_frontend
+    ports:
+      - "5173:80"  # Maps port 5173 on your PC to port 80 inside the container
+    depends_on:
+      - backend
+
+# Persistent Storage (So data isn't lost when you stop Docker)
+volumes:
+  mongo-data:
